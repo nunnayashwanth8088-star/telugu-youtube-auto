@@ -1,0 +1,36 @@
+name: Daily Telugu YouTube Automation
+
+on:
+  schedule:
+    - cron: '0 2 * * *'    # 7:30 AM IST (Morning Comedy Short)
+    - cron: '30 7 * * *'   # 1:00 PM IST (10-Min Comedy Story)
+    - cron: '0 13 * * *'   # 6:30 PM IST (Evening Comedy Short)
+  workflow_dispatch:
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Restore YouTube Login
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: echo "$YOUTUBE_TOKEN_JSON" > token.json
+      - name: Run Video Script
+        run: |
+          if [ "${{ github.event.schedule }}" = "30 7 * * *" ]; then
+            python auto_long_comedy.py
+          else
+            python auto_daily.py
+          fi
+      - name: Save Used Topics
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add used_topics.txt used_long_topics.txt || true
+          git commit -m "Update used topics" || exit 0
+          git push
